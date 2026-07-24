@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Monthly Report Rescue — EXL-FUND-SIM-01</title>
+<style>
+  :root{
+    --bg:#F5F8F8;
+    --panel:#FFFFFF;
+    --line:#B9D3D3;
+    --text:#1B2E2E;
+    --muted:#5C7373;
+    --teal:#0F6E6E;
+    --amber:#E08A2C;
+    --danger:#C2410C;
+    --blue:#2C6FE0;
+    --brand-gradient:linear-gradient(90deg, var(--teal) 0%, var(--blue) 55%, var(--amber) 100%);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{
+    display:flex;
+    flex-direction:column;
+    min-height:100vh;
+  }
+
+  /* ---------- Top bar ---------- */
+  #topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    padding:12px 20px;
+    background:var(--panel);
+    border-bottom:1px solid var(--line);
+    position:sticky;
+    top:0;
+    z-index:50;
+    flex-wrap:wrap;
+  }
+  #topbar::after{
+    content:'';position:absolute;left:0;right:0;bottom:-1px;height:3px;
+    background:var(--brand-gradient);
+  }
+  #topbar{position:sticky;}
+  #topbar .brand{
+    font-weight:700;
+    font-size:15px;
+    color:var(--teal);
+    white-space:nowrap;
+  }
+  #topbar .brand small{
+    display:block;
+    font-weight:400;
+    color:var(--muted);
+    font-size:11px;
+  }
+  #timer{
+    font-variant-numeric:tabular-nums;
+    font-weight:700;
+    font-size:20px;
+    padding:6px 14px;
+    border-radius:8px;
+    background:#EAF3F3;
+    color:var(--teal);
+    border:1px solid var(--line);
+    min-width:82px;
+    text-align:center;
+  }
+  #timer.warn{background:#FCEFDF;color:var(--amber);border-color:var(--amber);}
+  #timer.danger{background:#FBE7DD;color:var(--danger);border-color:var(--danger);}
+  #progress{
+    display:flex;
+    gap:5px;
+    align-items:center;
+    flex-wrap:wrap;
+  }
+  .dot{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-size:10.5px;
+    color:var(--muted);
+    padding:4px 7px;
+    border-radius:999px;
+    border:1px solid var(--line);
+    background:#F5F8F8;
+    white-space:nowrap;
+  }
+  .dot.active{background:var(--teal);color:#fff;border-color:var(--teal);font-weight:600;}
+  .dot.done{background:#DCEEEC;color:var(--teal);border-color:var(--teal);}
+
+  /* ---------- Main layout ---------- */
+  #main{
+    display:flex;
+    flex:1;
+    min-height:0;
+  }
+  #leftRail{
+    width:190px;
+    flex-shrink:0;
+    background:var(--panel);
+    border-right:1px solid var(--line);
+    padding:16px 12px;
+  }
+  #leftRail h4{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    color:var(--muted);
+    margin:0 0 10px 0;
+  }
+  .store-tab{
+    background:#F5F8F8;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:10px 10px;
+    margin-bottom:8px;
+    font-size:12.5px;
+    color:var(--text);
+    font-weight:600;
+  }
+  .store-tab span{
+    display:block;
+    font-weight:400;
+    color:var(--muted);
+    font-size:11px;
+    margin-top:2px;
+  }
+
+  #centerWrap{
+    flex:1;
+    display:flex;
+    min-width:0;
+  }
+  #center{
+    flex:1;
+    padding:24px 28px;
+    overflow-y:auto;
+    min-width:0;
+    -webkit-overflow-scrolling:touch;
+  }
+  #rightOverlay{
+    width:340px;
+    flex-shrink:0;
+    background:var(--panel);
+    border-left:1px solid var(--line);
+    padding:20px;
+    overflow-y:auto;
+    transform:translateX(100%);
+    transition:transform .3s ease;
+  }
+  #rightOverlay.open{transform:translateX(0);}
+  #rightOverlay.hidden-panel{display:none;}
+
+  h1.stage-title{
+    font-size:24px;
+    margin:0 0 6px 0;
+    color:var(--text);
+  }
+  p.stage-sub{
+    color:var(--muted);
+    font-size:14.5px;
+    margin:0 0 16px 0;
+    max-width:660px;
+    line-height:1.5;
+  }
+  .instruction-banner{
+    display:flex;align-items:flex-start;gap:10px;
+    background:#EEF2FE;border:1px solid var(--blue);color:#1D3A99;
+    padding:10px 14px;border-radius:10px;margin-bottom:20px;font-size:13px;line-height:1.5;max-width:660px;
+  }
+  .instruction-banner .ico{flex-shrink:0;font-size:16px;}
+
+  /* ---------- Welcome ---------- */
+  .welcome-card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:24px;
+    max-width:720px;
+    margin-bottom:18px;
+  }
+  .welcome-card blockquote{
+    background:#F5F8F8;
+    border-left:3px solid var(--teal);
+    margin:0 0 10px 0;
+    padding:10px 14px;
+    border-radius:6px;
+    font-size:13.5px;
+  }
+  .welcome-card blockquote b{display:block;font-size:12.5px;color:var(--teal);margin-bottom:2px;}
+  .welcome-card blockquote .role{color:var(--muted);font-size:11.5px;}
+
+  /* ---------- Buttons ---------- */
+  .btn{
+    font-family:inherit;
+    font-size:14.5px;
+    font-weight:700;
+    padding:12px 22px;
+    border-radius:9px;
+    border:none;
+    cursor:pointer;
+    background:var(--teal);
+    color:#fff;
+    transition:transform .12s ease, opacity .12s ease, box-shadow .12s ease;
+  }
+  .btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 4px 14px rgba(15,110,110,.25);}
+  .btn:active:not(:disabled){transform:translateY(0);}
+  .btn:disabled{opacity:.4;cursor:not-allowed;}
+  .btn.secondary{background:#fff;color:var(--teal);border:1.5px solid var(--teal);}
+  .btn.danger{background:var(--danger);}
+  .btn.gradient{background:var(--brand-gradient);}
+  .btn.gradient:hover:not(:disabled){box-shadow:0 6px 20px rgba(15,110,110,.3);}
+
+  /* ---------- Bins / Slots grid ---------- */
+  .bin-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+    gap:14px;
+    margin-bottom:22px;
+  }
+  .bin{
+    background:var(--panel);
+    border:2px dashed var(--line);
+    border-radius:12px;
+    padding:12px;
+    min-height:110px;
+    cursor:pointer;
+    transition:border-color .15s ease, background .15s ease, transform .1s ease;
+  }
+  .bin:hover{border-color:var(--teal);background:#F2FAFA;}
+  .bin:active{transform:scale(.99);}
+  .bin-label{
+    font-size:12.5px;
+    font-weight:700;
+    color:var(--teal);
+    margin-bottom:8px;
+  }
+  .bin-slot-hint{font-size:11px;color:var(--muted);font-style:italic;}
+  .placed-card{
+    background:#EAF3F3;
+    border:1px solid var(--teal);
+    border-radius:8px;
+    padding:8px 10px;
+    font-size:12px;
+    margin-bottom:6px;
+    cursor:pointer;
+    animation:snap .15s ease;
+  }
+  @keyframes snap{
+    0%{transform:scale(.9);opacity:.5;}
+    60%{transform:scale(1.03);}
+    100%{transform:scale(1);opacity:1;}
+  }
+  .placed-card:hover{background:#DCEEEC;}
+
+  .slot{
+    background:var(--panel);
+    border:2px dashed var(--line);
+    border-radius:12px;
+    padding:12px;
+    min-height:78px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    cursor:pointer;
+    transition:border-color .15s ease, background .15s ease, transform .1s ease;
+  }
+  .slot:hover{border-color:var(--teal);}
+  .slot:active{transform:scale(.99);}
+  .slot.filled{border-style:solid;border-color:var(--teal);background:#F2FAFA;}
+  .slot-label{font-size:12px;font-weight:700;color:var(--teal);margin-bottom:6px;}
+  .slot-card{font-size:12px;color:var(--text);line-height:1.4;}
+  .slot-empty-hint{font-size:11px;color:var(--muted);font-style:italic;}
+
+  /* ---------- Tray ---------- */
+  #tray{
+    background:var(--panel);
+    border-top:1px solid var(--line);
+    padding:14px 20px 18px 20px;
+  }
+  #tray h4{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    color:var(--muted);
+    margin:0 0 10px 0;
+  }
+  .tray-cards{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .tray-card{
+    background:#FFFFFF;
+    border:1.5px solid var(--line);
+    border-radius:10px;
+    padding:10px 12px;
+    font-size:12.5px;
+    max-width:280px;
+    line-height:1.4;
+    cursor:pointer;
+    box-shadow:0 1px 2px rgba(27,46,46,.06);
+    transition:transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+  }
+  .tray-card:hover{transform:translateY(-2px);box-shadow:0 4px 10px rgba(27,46,46,.1);border-color:var(--teal);}
+  .tray-card:active{transform:translateY(0);}
+  .tray-card.selected{border-color:var(--teal);background:#EAF3F3;box-shadow:0 0 0 2px var(--teal);}
+  .tray-empty{color:var(--muted);font-size:12.5px;font-style:italic;}
+
+  /* ---------- Boss beat ---------- */
+  .manager-msg{
+    background:#F5F8F8;
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:16px;
+    margin-bottom:16px;
+    font-size:13px;
+    line-height:1.6;
+  }
+  .manager-msg .hdr{font-size:11.5px;color:var(--muted);margin-bottom:8px;}
+  .manager-msg .hdr b{color:var(--text);}
+  .boss-cards{display:flex;flex-direction:column;gap:10px;}
+  .boss-card{
+    background:var(--panel);
+    border:1.5px solid var(--line);
+    border-radius:10px;
+    padding:12px 14px;
+    font-size:13px;
+    cursor:pointer;
+    display:flex;
+    gap:10px;
+    align-items:flex-start;
+    transition:border-color .12s ease, background .12s ease;
+  }
+  .boss-card:hover{border-color:var(--teal);background:#F2FAFA;}
+  .boss-card .letter{
+    background:var(--teal);color:#fff;font-weight:700;font-size:12px;
+    width:22px;height:22px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  }
+  .boss-card.disabled{opacity:.4;cursor:not-allowed;}
+  .boss-card.chosen-wrong{border-color:var(--amber);background:#FCF3E7;}
+  .boss-card.chosen-right{border-color:var(--teal);background:#EAF3F3;}
+  .boss-retry-note{
+    background:#FCF3E7;border:1px solid var(--amber);color:#7A4A0F;
+    padding:10px 14px;border-radius:8px;font-size:12.5px;margin-bottom:14px;
+  }
+  .boss-reason-box{
+    background:#F2FAFA;border:1px solid var(--teal);color:#0B4A4A;
+    padding:12px 14px;border-radius:10px;font-size:12.5px;margin:14px 0;line-height:1.5;
+  }
+
+  /* ---------- Right overlay (instructions) ---------- */
+  .obj-block{margin-bottom:20px;}
+  .obj-block h5{
+    font-size:11px;text-transform:uppercase;letter-spacing:.06em;
+    color:var(--muted);margin:0 0 8px 0;
+  }
+  .obj-block p, .obj-block li{font-size:13px;line-height:1.55;color:var(--text);}
+  .obj-block ul{margin:0;padding-left:18px;}
+  .stake-quote{
+    background:#F5F8F8;border-left:3px solid var(--teal);
+    padding:8px 10px;border-radius:6px;font-size:12px;margin-bottom:8px;
+  }
+
+  /* ---------- Beat result (immediate feedback) ---------- */
+  .points-chip{
+    display:inline-flex;align-items:center;gap:8px;
+    background:#EAF3F3;color:var(--teal);border:1px solid var(--teal);
+    padding:8px 16px;border-radius:999px;font-weight:700;font-size:13.5px;margin-bottom:18px;
+  }
+
+  /* ---------- Reveal ---------- */
+  .reveal-section{margin-bottom:26px;}
+  .reveal-section h3{font-size:15px;color:var(--teal);margin:0 0 10px 0;}
+  .reveal-row{
+    display:flex;align-items:flex-start;gap:10px;
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:10px 12px;margin-bottom:8px;font-size:12.5px;line-height:1.5;
+  }
+  .reveal-icon{font-size:16px;flex-shrink:0;margin-top:1px;}
+  .reveal-icon.ok{color:var(--teal);}
+  .reveal-icon.bad{color:var(--danger);}
+  .reveal-body b{display:block;margin-bottom:2px;}
+  .reveal-reason{color:var(--muted);font-size:11.5px;margin-top:4px;}
+
+  .score-banner{
+    text-align:center;
+    padding:26px 20px;
+    border-radius:14px;
+    margin-bottom:22px;
+    color:#fff;
+  }
+  .score-banner.gold{background:linear-gradient(135deg,#0F6E6E,#2C6FE0);}
+  .score-banner.certified{background:linear-gradient(135deg,#2C6FE0,#0F6E6E);}
+  .score-banner.weak{background:linear-gradient(135deg,#C2410C,#E08A2C);}
+  .score-banner .big{font-size:40px;font-weight:800;line-height:1;}
+  .score-banner .label{font-size:16px;font-weight:700;margin-top:6px;letter-spacing:.04em;}
+  .score-breakdown{
+    display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px;
+  }
+  .score-chip{
+    background:rgba(255,255,255,.18);
+    border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600;
+  }
+
+  .reflection-set{margin-bottom:22px;}
+  .reflection-set h4{font-size:14px;margin:0 0 10px 0;}
+  .refl-card{
+    background:var(--panel);border:1.5px solid var(--line);border-radius:10px;
+    padding:10px 14px;font-size:12.5px;margin-bottom:8px;cursor:pointer;
+  }
+  .refl-card:hover{border-color:var(--blue);}
+  .refl-card.chosen{border-color:var(--blue);background:#EEF3FE;}
+
+  .timeout-banner{
+    background:#FBE7DD;border:1px solid var(--danger);color:#7A2A0F;
+    padding:10px 14px;border-radius:8px;font-size:12.5px;margin-bottom:16px;font-weight:600;
+  }
+
+  @media (max-width:900px){
+    #leftRail{display:none;}
+    #rightOverlay{width:280px;}
+    #center{padding:18px;}
+  }
+  @media (max-width:680px){
+    #rightOverlay{position:fixed;top:0;right:0;bottom:0;z-index:100;box-shadow:-8px 0 24px rgba(0,0,0,.15);}
+    #rightOverlay.hidden-panel{transform:translateX(100%);}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <div class="brand">The Monthly Report Rescue <small>Al Marsa Retail Group — EXL-FUND-SIM-01</small></div>
+    <div id="progress"></div>
+    <div id="timer">18:00</div>
+  </div>
+  <div id="main">
+    <div id="leftRail"></div>
+    <div id="centerWrap">
+      <div id="center"></div>
+      <div id="rightOverlay" class="hidden-panel"></div>
+    </div>
+  </div>
+  <div id="tray"></div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============================================================
+   DATA
+   ============================================================ */
+
+var SIM_TITLE = 'The Monthly Report Rescue';
+
+var STORES = [
+  {id:'store-dubai', name:'Dubai Mall'},
+  {id:'store-sharjah', name:'Sharjah City Centre'},
+  {id:'store-abudhabi', name:'Abu Dhabi Mall'},
+  {id:'store-alain', name:'Al Ain Outlet'}
+];
+
+var STAKEHOLDERS = [
+  {name:'Fatima Al Nuaimi', role:'Regional Operations Manager', quote:'"I don\u2019t need it perfect. I need the numbers I can actually trust before I present them."'},
+  {name:'Yusuf Rahman', role:'Store Data Entry Clerk', quote:'"I type it in fast between customers \u2014 I don\u2019t always double check the spelling."'},
+  {name:'Layla Hassan', role:'Finance Coordinator', quote:'"Whatever total lands in that sheet is what goes into this month\u2019s bonus payout."'}
+];
+
+var BEAT_A_BINS = [
+  {id:'remove-duplicate', label:'Remove \u2014 Duplicate'},
+  {id:'trim-spaces', label:'Fix \u2014 Trim Spaces'},
+  {id:'fix-date', label:'Fix \u2014 Date Format'},
+  {id:'fix-text', label:'Fix \u2014 Text/Spelling'},
+  {id:'keep-clean', label:'Already Clean \u2014 Keep'}
+];
+
+var BEAT_A_CARDS = [
+  {id:'row-dup', text:'Ahmed Khalid, Dubai Mall, AED 12,400, 14-03-2026 \u2014 this exact sale already appears once in the tracker above.', correctBin:'remove-duplicate', reason:'This sale already exists in the tracker \u2014 leaving it in doubles the total and inflates bonus payouts.'},
+  {id:'row-trim', text:'"  Sara Ali  ", "  Sharjah City Centre  ", AED 8,200, 20-03-2026 \u2014 extra spaces before and after the name and store fields.', correctBin:'trim-spaces', reason:'Extra spaces make identical values look different to Excel, breaking sorting, filtering, and totals.'},
+  {id:'row-date', text:'Mohammed Fares, Abu Dhabi Mall, AED 15,000, 03/22/2026 \u2014 date typed in a different format from every other row on the sheet.', correctBin:'fix-date', reason:'Mixed date formats break sorting and any date-based calculations.'},
+  {id:'row-text', text:'dubai mall, Rania Youssef, AED 9,600, 18-03-2026 \u2014 store name typed in lowercase, inconsistent with the rest of the sheet.', correctBin:'fix-text', reason:'Store names must match exactly \u2014 lowercase and inconsistent spelling break sorting, filtering, and totals.'},
+  {id:'row-clean1', text:'Hana Saeed, Al Ain Outlet, AED 11,000, 25-03-2026 \u2014 entered correctly, matches the sheet\u2019s format.', correctBin:'keep-clean', reason:'This row is already clean and correctly formatted \u2014 no fix needed.'},
+  {id:'row-clean2', text:'Omar Nasser, Dubai Mall, AED 13,750, 27-03-2026 \u2014 entered correctly, matches the sheet\u2019s format.', correctBin:'keep-clean', reason:'This row is already clean and correctly formatted \u2014 no fix needed.'}
+];
+
+var BEAT_B_FUNCTION_SLOTS = [
+  {id:'total-sales', label:'Total Sales', reason:'SUM adds every deal amount directly \u2014 the fastest, most reliable way to get a total.'},
+  {id:'avg-deal', label:'Average Deal Size', reason:'AVERAGE calculates the mean deal size automatically instead of manually dividing sum by count.'},
+  {id:'deal-count', label:'Deal Count', reason:'COUNT counts only numeric entries, giving an accurate deal count without including text rows.'},
+  {id:'highest-deal', label:'Highest Deal', reason:'MAX finds the single largest deal instantly, without scanning the column by eye.'},
+  {id:'lowest-deal', label:'Lowest Deal', reason:'MIN finds the single smallest deal instantly, without scanning the column by eye.'}
+];
+
+var BEAT_B_IF_SLOT = {id:'grade-formula', label:'Grade Formula \u2014 Pass/Fail vs AED 10,000 target', reason:'The Pass/Fail formula must check Sales \u2265 Target and return "Pass" first \u2014 anything else marks reps wrong or misses those exactly at target.'};
+
+var BEAT_B_FUNCTION_CARDS = [
+  {id:'fx-sum', text:'=SUM(Sales Range) \u2014 adds every deal amount in the column to get the total sales value.', correctSlot:'total-sales'},
+  {id:'fx-avg', text:'=AVERAGE(Sales Range) \u2014 adds all deal amounts and divides by the number of deals to get the average deal size.', correctSlot:'avg-deal'},
+  {id:'fx-count', text:'=COUNT(Sales Range) \u2014 counts how many cells in the column contain a number, giving the total number of deals.', correctSlot:'deal-count'},
+  {id:'fx-max', text:'=MAX(Sales Range) \u2014 returns the single largest deal amount in the column.', correctSlot:'highest-deal'},
+  {id:'fx-min', text:'=MIN(Sales Range) \u2014 returns the single smallest deal amount in the column.', correctSlot:'lowest-deal'},
+  {id:'fx-decoy-counta', text:'=COUNTA(Sales Range) \u2014 counts every cell with any entry, including text, not just numbers.', correctSlot:null},
+  {id:'fx-decoy-manual', text:'=SUM(Sales Range)/COUNT(Sales Range) \u2014 a manually built average, longer and more error-prone than the built-in function.', correctSlot:null}
+];
+
+var BEAT_B_IF_CARDS = [
+  {id:'if-correct', text:'=IF(Sales>=Target,"Pass","Fail") \u2014 checks whether sales meet or exceed the target, and returns Pass or Fail accordingly.', correctSlot:'grade-formula'},
+  {id:'if-decoy-equal', text:'=IF(Sales=Target,"Pass","Fail") \u2014 only marks Pass if sales are exactly equal to the target, missing everyone above it.', correctSlot:null},
+  {id:'if-decoy-swap', text:'=IF(Sales>=Target,"Fail","Pass") \u2014 the Pass and Fail results are swapped the wrong way around.', correctSlot:null}
+];
+
+var BEAT_B_SLOTS = BEAT_B_FUNCTION_SLOTS.concat([BEAT_B_IF_SLOT]);
+var BEAT_B_CARDS = BEAT_B_FUNCTION_CARDS.concat(BEAT_B_IF_CARDS);
+
+var BEAT_C_BINS = [
+  {id:'sort-largest-to-smallest', label:'Sort: Largest to Smallest'},
+  {id:'filter-by-store', label:'Filter: By Store'},
+  {id:'filter-blank-cells', label:'Filter: Blank Cells'},
+  {id:'sort-a-to-z', label:'Sort: A to Z'}
+];
+
+var BEAT_C_CARDS = [
+  {id:'task-rank', text:'The Regional Manager wants to see the top-performing rep first, then the rest ranked below.', correctBin:'sort-largest-to-smallest', reason:'Ranking the top performer first means sorting largest to smallest, not scrolling to compare manually.'},
+  {id:'task-store', text:'Finance only needs to review sales from Dubai Mall right now, ignoring every other store.', correctBin:'filter-by-store', reason:'Reviewing one store\u2019s data means filtering by store, not scanning every row.'},
+  {id:'task-missing', text:'You need to quickly spot which rows are missing a sales amount before sending the report.', correctBin:'filter-blank-cells', reason:'Spotting missing sales values quickly means filtering for blank cells.'},
+  {id:'task-alpha', text:'The manager wants the rep names listed alphabetically for the printed handout.', correctBin:'sort-a-to-z', reason:'An alphabetical handout means sorting A to Z, not manual reordering.'}
+];
+
+var BEAT_D_BINS = [
+  {id:'undo', label:'Undo (Ctrl+Z)'},
+  {id:'save', label:'Save (Ctrl+S)'},
+  {id:'filldown', label:'Fill Down (Ctrl+D)'},
+  {id:'jumpend', label:'Jump to Last Row (Ctrl+End)'},
+  {id:'bold', label:'Bold (Ctrl+B)'},
+  {id:'selectcol', label:'Select Column (Ctrl+Space)'}
+];
+
+var BEAT_D_CARDS = [
+  {id:'sd-undo', text:'You just deleted the wrong row by mistake and need it back immediately.', correctBin:'undo', reason:'Ctrl+Z instantly reverses your last action \u2014 faster and safer than manually retyping.'},
+  {id:'sd-save', text:'It\u2019s almost time for the manager\u2019s review and you want to make sure your work is saved.', correctBin:'save', reason:'Ctrl+S saves the file in place without leaving the keyboard.'},
+  {id:'sd-fill', text:'You need to copy the same total formula down the next 10 rows below it.', correctBin:'filldown', reason:'Ctrl+D fills the formula down instantly instead of copy-pasting row by row.'},
+  {id:'sd-end', text:'You want to jump straight to the last row of data without scrolling.', correctBin:'jumpend', reason:'Ctrl+End jumps to the last used cell in the sheet immediately.'},
+  {id:'sd-bold', text:'You want to make the header row stand out before printing.', correctBin:'bold', reason:'Ctrl+B bolds the selected cells in one keystroke.'},
+  {id:'sd-col', text:'You need to select an entire column of sales data in one move.', correctBin:'selectcol', reason:'Ctrl+Space selects the whole column instantly, no dragging required.'}
+];
+
+var BEAT_E_BINS = [
+  {id:'line', label:'Line Chart \u2014 Trend Over Time'},
+  {id:'bar', label:'Bar Chart \u2014 Compare Categories'},
+  {id:'pie', label:'Pie Chart \u2014 Parts of a Whole'},
+  {id:'scatter', label:'Scatter Chart \u2014 Relationship'}
+];
+
+var BEAT_E_CARDS = [
+  {id:'ce-trend', text:'The manager wants to see how monthly sales have changed over the last six months.', correctBin:'line', reason:'A line chart shows change over time clearly, point to point.'},
+  {id:'ce-compare', text:'Finance wants to compare total sales across all four stores side by side.', correctBin:'bar', reason:'A bar chart makes comparing separate categories easy to read at a glance.'},
+  {id:'ce-share', text:'The manager wants to see what percentage of total sales each store contributed this month.', correctBin:'pie', reason:'A pie chart shows how parts make up a whole \u2014 ideal for percentage share.'},
+  {id:'ce-relate', text:'You want to show whether bigger deals tend to happen when there are more deals overall.', correctBin:'scatter', reason:'A scatter chart reveals whether two numeric values move together.'}
+];
+
+var BOSS_MESSAGE = {
+  from:'Fatima Al Nuaimi, Regional Operations Manager',
+  to:'You \u2014 Junior Reporting Analyst',
+  subject:'Before you lock it \u2014 one more thing',
+  body:'Good work getting the report clean. Before you send it, I need one more fix. Yusuf keeps typing store names differently every month \u2014 \u2018Dubai Mall\u2019, \u2018dubai mall\u2019, sometimes just \u2018DXB Mall\u2019. I don\u2019t want to clean this up by hand again next month.\n\nSet something up now so he can\u2019t type the store name wrong next time. Pick your approach and lock it in.'
+};
+
+var BOSS_CARDS = [
+  {id:'boss-a', label:'A', text:'Add a note in the file asking Yusuf to type store names carefully next time.'},
+  {id:'boss-b', label:'B', text:'Remove the store name column so it can\u2019t be typed wrong anymore.'},
+  {id:'boss-c', label:'C', text:'Set up Data Validation with a dropdown list of the approved store names, so Yusuf can only pick from the list instead of typing it in.'},
+  {id:'boss-d', label:'D', text:'Ask Layla in Finance to manually check every store name before the report goes out.'}
+];
+var BOSS_CORRECT = 'boss-c';
+var BOSS_REASON = 'Data Validation with a dropdown is the only fix that actually prevents Yusuf from typing the store name wrong again next month \u2014 notes, deleting the column, and manual checks by Finance don\u2019t solve the root problem.';
+
+var REFLECTION_SET1 = {
+  title:'What\u2019s the habit you\u2019ll change first?',
+  cards:[
+    {id:'ref1-a', text:'Checking for duplicate and inconsistent entries before trusting any total.'},
+    {id:'ref1-b', text:'Reaching for a built-in function instead of typing numbers by hand.'},
+    {id:'ref1-c', text:'Sorting or filtering first instead of scrolling to find an answer.'}
+  ]
+};
+var REFLECTION_SET2 = {
+  title:'Where might messy data be hiding in your own work?',
+  cards:[
+    {id:'ref2-a', text:'In a shared tracker where more than one person enters data.'},
+    {id:'ref2-b', text:'In a report where totals are typed in instead of calculated.'},
+    {id:'ref2-c', text:'In a dropdown-free field where anyone can type anything.'}
+  ]
+};
+
+var STAGES = ['welcome','beatA','beatB','beatC','beatD','beatE','boss','lock','reveal'];
+var STAGE_LABELS = {welcome:'Welcome', beatA:'A', beatB:'B', beatC:'C', beatD:'D', beatE:'E', boss:'Boss', lock:'Lock', reveal:'Reveal'};
+var NEXT_STAGE = {beatA:'beatB', beatB:'beatC', beatC:'beatD', beatD:'beatE', beatE:'boss'};
+
+var BEAT_INSTRUCTIONS = {
+  beatA:{icon:'\uD83D\uDC46', text:'How to play: tap a row card in the tray below, then tap the bin above that matches it. Sort all 6 rows to continue.'},
+  beatB:{icon:'\uD83D\uDC46', text:'How to play: tap a formula card, then tap the slot it answers. Not every card has a home \u2014 watch for near-identical traps.'},
+  beatC:{icon:'\uD83D\uDC46', text:'How to play: tap a task card, then tap the sort or filter action that answers it fastest.'},
+  beatD:{icon:'\u2328\uFE0F', text:'How to play: tap a scenario card, then tap the keyboard shortcut that solves it.'},
+  beatE:{icon:'\uD83D\uDCCA', text:'How to play: tap a scenario card, then tap the chart type that tells that story best.'},
+  boss:{icon:'\uD83D\uDCE9', text:'Read the manager\u2019s message on the right, then tap the response you think is correct. One revise is allowed if your first pick is wrong.'}
+};
+
+/* ============================================================
+   STATE
+   ============================================================ */
+var state = {
+  stage:'welcome',
+  timeLeft: 18*60,
+  timerHandle:null,
+  timedOut:false,
+  beatA:{}, beatB:{ slots:{} }, beatC:{}, beatD:{}, beatE:{},
+  boss:{ attempts:[], locked:null },
+  reflection:{ set1:null, set2:null },
+  selectedCard:null,
+  finished:false,
+  learnerInfo:{ name:null, email:null, logoDataUri:null },
+  lastResult:null,
+  lastResponses:null
+};
+
+var BEAT_STATE_KEY = { beatA:'beatA', beatB:'beatB', beatC:'beatC', beatD:'beatD', beatE:'beatE' };
+var BEAT_CARDS_MAP = { beatA:BEAT_A_CARDS, beatC:BEAT_C_CARDS, beatD:BEAT_D_CARDS, beatE:BEAT_E_CARDS };
+var BEAT_BINS_MAP = { beatA:BEAT_A_BINS, beatC:BEAT_C_BINS, beatD:BEAT_D_BINS, beatE:BEAT_E_BINS };
+var BEAT_TITLES = {
+  beatA:'Beat A \u2014 Data Cleanup & Table Setup',
+  beatB:'Beat B \u2014 Report Panel',
+  beatC:'Beat C \u2014 Find It Fast',
+  beatD:'Beat D \u2014 Shortcut Sprint',
+  beatE:'Beat E \u2014 Chart Call'
+};
+var BEAT_SUBS = {
+  beatA:'Six rows came in from the store trackers. Sort each one into the bin that shows what needs to happen to it.',
+  beatB:'Assign each formula card to the slot it belongs in.',
+  beatC:'Match each business question to the sort or filter action that answers it fastest.',
+  beatD:'Match each workplace moment to the keyboard shortcut that solves it fastest.',
+  beatE:'Match each reporting need to the chart type that tells that story clearly.'
+};
+
+/* ============================================================
+   LEARNER INFO HANDSHAKE (when embedded in a portal)
+   ============================================================ */
+window.addEventListener('message', function(ev){
+  var msg = ev.data;
+  if(!msg || msg.type !== 'LEARNER_INFO') return;
+  state.learnerInfo.name = msg.name || null;
+  state.learnerInfo.email = msg.email || null;
+  state.learnerInfo.logoDataUri = msg.logoDataUri || null;
+});
+
+/* ============================================================
+   TIMER
+   ============================================================ */
+function fmtTime(s){
+  var m = Math.floor(s/60);
+  var sec = s%60;
+  return (m<10?'0':'')+m+':'+(sec<10?'0':'')+sec;
+}
+function startTimer(){
+  if(state.timerHandle) return;
+  state.timerHandle = setInterval(function(){
+    state.timeLeft--;
+    if(state.timeLeft<=0){
+      state.timeLeft = 0;
+      clearInterval(state.timerHandle);
+      state.timerHandle = null;
+      handleTimeout();
+    }
+    renderTopbar();
+  },1000);
+}
+function stopTimer(){
+  if(state.timerHandle){ clearInterval(state.timerHandle); state.timerHandle=null; }
+}
+function handleTimeout(){
+  if(state.stage==='lock' || state.stage==='reveal') return;
+  state.timedOut = true;
+  if(state.stage==='boss'){
+    lockBossAndProceed();
+  } else {
+    state.stage = 'boss';
+  }
+  render();
+}
+
+/* ============================================================
+   RENDER: shell
+   ============================================================ */
+function render(){
+  renderTopbar();
+  renderLeftRail();
+  renderCenter();
+  renderRightOverlay();
+  renderTray();
+}
+function renderTopbar(){
+  var t = document.getElementById('timer');
+  t.textContent = fmtTime(state.timeLeft);
+  t.className = state.timeLeft<=60 ? 'danger' : (state.timeLeft<=300 ? 'warn' : '');
+
+  var p = document.getElementById('progress');
+  p.innerHTML='';
+  var dotStage = state.stage.indexOf('-result')!==-1 ? state.stage.split('-')[0] : state.stage;
+  var curIdx = STAGES.indexOf(dotStage);
+  STAGES.forEach(function(s,i){
+    var d = document.createElement('div');
+    d.className = 'dot' + (i===curIdx?' active':'') + (i<curIdx?' done':'');
+    d.textContent = STAGE_LABELS[s];
+    p.appendChild(d);
+  });
+}
+function renderLeftRail(){
+  var lr = document.getElementById('leftRail');
+  lr.innerHTML='';
+  var h = document.createElement('h4');
+  h.textContent='Store Tabs';
+  lr.appendChild(h);
+  STORES.forEach(function(s){
+    var d = document.createElement('div');
+    d.className='store-tab';
+    d.innerHTML = s.name + '<span>Sales Tracker</span>';
+    lr.appendChild(d);
+  });
+}
+
+/* ============================================================
+   TAP-TO-PLACE (the only interaction mechanic)
+   ============================================================ */
+function selectCard(source, cardId){
+  if(state.selectedCard && state.selectedCard.source===source && state.selectedCard.cardId===cardId){
+    state.selectedCard = null;
+  } else {
+    state.selectedCard = {source:source, cardId:cardId};
+  }
+  render();
+}
+function placeInBin(source, binId){
+  if(!state.selectedCard || state.selectedCard.source!==source) return;
+  var cardId = state.selectedCard.cardId;
+  state[source][cardId] = binId;
+  state.selectedCard = null;
+  render();
+}
+function unplaceFromBin(source, cardId){
+  delete state[source][cardId];
+  render();
+}
+function placeInSlot(slotId){
+  if(!state.selectedCard || state.selectedCard.source!=='beatB') return;
+  var cardId = state.selectedCard.cardId;
+  var slots = state.beatB.slots;
+  Object.keys(slots).forEach(function(sId){ if(slots[sId]===cardId) delete slots[sId]; });
+  slots[slotId] = cardId;
+  state.selectedCard = null;
+  render();
+}
+function unplaceSlot(slotId){
+  delete state.beatB.slots[slotId];
+  render();
+}
+
+/* ============================================================
+   CENTER RENDER PER STAGE
+   ============================================================ */
+function renderCenter(){
+  var c = document.getElementById('center');
+  c.innerHTML='';
+
+  if(state.stage==='welcome') return renderWelcome(c);
+  if(state.stage==='beatB') return renderBeatB(c);
+  if(state.stage==='boss') return renderBoss(c);
+  if(state.stage==='lock') return renderLock(c);
+  if(state.stage==='reveal') return renderReveal(c);
+  if(BEAT_CARDS_MAP[state.stage]) return renderBinBeat(c, state.stage);
+  if(state.stage.indexOf('-result')!==-1){
+    var beatKey = state.stage.split('-')[0];
+    return renderBeatResult(c, beatKey);
+  }
+}
+function el(tag, cls, html){
+  var e = document.createElement(tag);
+  if(cls) e.className = cls;
+  if(html!==undefined) e.innerHTML = html;
+  return e;
+}
+function instructionBanner(stageKey){
+  var info = BEAT_INSTRUCTIONS[stageKey];
+  if(!info) return null;
+  var b = el('div','instruction-banner');
+  b.appendChild(el('div','ico', info.icon));
+  b.appendChild(el('div','', info.text));
+  return b;
+}
+
+function renderWelcome(c){
+  c.appendChild(el('h1','stage-title', SIM_TITLE));
+  c.appendChild(el('p','stage-sub','Al Marsa Retail Group\u2019s Monthly Sales Tracker is due to the Regional Manager this afternoon \u2014 and it\u2019s a mess.'));
+
+  var card = el('div','welcome-card');
+  card.appendChild(el('p','', '<b>Who am I?</b> You are the Junior Reporting Analyst on the Retail Operations team at Al Marsa Retail Group.'));
+  card.appendChild(el('p','', '<b>Mission:</b> Fix and finish this month\u2019s Sales Tracker \u2014 a working spreadsheet fed by store staff \u2014 before it goes to the Regional Manager for review this afternoon.'));
+  card.appendChild(el('p','', '<b>What goes wrong if I fail?</b> A messy report with duplicate sales, inconsistent store names, and wrong totals goes straight into the manager\u2019s review \u2014 and Finance uses the same totals to calculate staff bonuses. A dirty report means wrong bonus numbers.'));
+  card.appendChild(el('p','', '<b>Pressure:</b> The Regional Manager can message you mid-task with an urgent request. Once you lock the report, it is final.'));
+  c.appendChild(card);
+
+  var stakeWrap = el('div','welcome-card');
+  stakeWrap.appendChild(el('p','', '<b>Stakeholders</b>'));
+  STAKEHOLDERS.forEach(function(s){
+    var bq = el('blockquote','', '<b>'+s.name+'</b><span class="role">'+s.role+'</span>'+s.quote);
+    stakeWrap.appendChild(bq);
+  });
+  c.appendChild(stakeWrap);
+
+  var howWrap = el('div','welcome-card');
+  howWrap.appendChild(el('p','', '<b>How this works</b>'));
+  howWrap.appendChild(el('p','', 'Every beat uses the same simple move: tap a card, then tap where it belongs. No typing, no dragging \u2014 just tap to select, tap to place. You\u2019ll see whether you got each beat right immediately after finishing it, and a full report waits for you at the end.'));
+  c.appendChild(howWrap);
+
+  var startBtn = el('button','btn gradient','Start Rescue');
+  startBtn.onclick = function(){
+    startTimer();
+    state.stage='beatA';
+    render();
+  };
+  c.appendChild(startBtn);
+}
+
+/* Generic renderer for the bin-based beats: A, C, D, E */
+function renderBinBeat(c, stageKey){
+  var cards = BEAT_CARDS_MAP[stageKey];
+  var bins = BEAT_BINS_MAP[stageKey];
+  var source = BEAT_STATE_KEY[stageKey];
+
+  c.appendChild(el('h1','stage-title', BEAT_TITLES[stageKey]));
+  c.appendChild(el('p','stage-sub', BEAT_SUBS[stageKey]));
+  var banner = instructionBanner(stageKey);
+  if(banner) c.appendChild(banner);
+  if(state.timedOut) c.appendChild(el('div','timeout-banner','\u23F1\uFE0F Time ran out \u2014 jumping to the Boss Beat with your current progress.'));
+
+  var grid = el('div','bin-grid');
+  bins.forEach(function(bin){
+    var b = el('div','bin');
+    b.appendChild(el('div','bin-label', bin.label));
+    var placedIds = Object.keys(state[source]).filter(function(cid){ return state[source][cid]===bin.id; });
+    if(placedIds.length===0){
+      b.appendChild(el('div','bin-slot-hint', state.selectedCard && state.selectedCard.source===source ? 'Tap to place selected card here' : 'Empty'));
+    }
+    placedIds.forEach(function(cid){
+      var card = cards.filter(function(x){return x.id===cid;})[0];
+      var pc = el('div','placed-card', card.text);
+      pc.onclick = function(ev){ ev.stopPropagation(); unplaceFromBin(source, cid); };
+      b.appendChild(pc);
+    });
+    b.addEventListener('click', function(){ placeInBin(source, bin.id); });
+    grid.appendChild(b);
+  });
+  c.appendChild(grid);
+
+  var allPlaced = cards.every(function(card){ return state[source].hasOwnProperty(card.id); });
+  var nextLabel = {
+    beatA:'See Beat A Results \u2192', beatC:'See Beat C Results \u2192',
+    beatD:'See Beat D Results \u2192', beatE:'See Beat E Results \u2192'
+  }[stageKey];
+  var cont = el('button','btn gradient', nextLabel);
+  cont.disabled = !allPlaced;
+  cont.onclick = function(){ state.stage = stageKey + '-result'; render(); };
+  c.appendChild(cont);
+}
+
+function renderBeatB(c){
+  c.appendChild(el('h1','stage-title', BEAT_TITLES.beatB));
+  c.appendChild(el('p','stage-sub', BEAT_SUBS.beatB));
+  var banner = instructionBanner('beatB');
+  if(banner) c.appendChild(banner);
+  if(state.timedOut) c.appendChild(el('div','timeout-banner','\u23F1\uFE0F Time ran out \u2014 jumping to the Boss Beat with your current progress.'));
+
+  c.appendChild(el('h3','','<span style="color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em;">Basic Functions</span>'));
+  var grid1 = el('div','bin-grid');
+  BEAT_B_FUNCTION_SLOTS.forEach(function(slot){ grid1.appendChild(buildSlotEl(slot)); });
+  c.appendChild(grid1);
+
+  c.appendChild(el('h3','','<span style="color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em;">IF Logic \u2014 Grade Formula</span>'));
+  var grid2 = el('div','bin-grid');
+  grid2.appendChild(buildSlotEl(BEAT_B_IF_SLOT));
+  c.appendChild(grid2);
+
+  var allFilled = BEAT_B_SLOTS.every(function(s){ return state.beatB.slots.hasOwnProperty(s.id); });
+  var cont = el('button','btn gradient','See Beat B Results \u2192');
+  cont.disabled = !allFilled;
+  cont.onclick = function(){ state.stage='beatB-result'; render(); };
+  c.appendChild(cont);
+}
+function buildSlotEl(slot){
+  var s = el('div','slot');
+  var cardId = state.beatB.slots[slot.id];
+  if(cardId) s.classList.add('filled');
+  s.appendChild(el('div','slot-label', slot.label));
+  if(cardId){
+    var card = BEAT_B_CARDS.filter(function(x){return x.id===cardId;})[0];
+    s.appendChild(el('div','slot-card', card.text));
+  } else {
+    s.appendChild(el('div','slot-empty-hint', state.selectedCard && state.selectedCard.source==='beatB' ? 'Tap to place selected card here' : 'Empty slot'));
+  }
+  s.addEventListener('click', function(){
+    if(cardId){ unplaceSlot(slot.id); } else { placeInSlot(slot.id); }
+  });
+  return s;
+}
+
+function renderBoss(c){
+  c.appendChild(el('h1','stage-title','Boss Beat \u2014 Manager Request'));
+  c.appendChild(el('p','stage-sub','Fatima needs one more fix before this report ships. Read her message on the right, then pick your response.'));
+  var banner = instructionBanner('boss');
+  if(banner) c.appendChild(banner);
+
+  var attempts = state.boss.attempts;
+  var locked = state.boss.locked;
+
+  if(attempts.length===1 && !locked){
+    c.appendChild(el('div','boss-retry-note','Not quite the fix Fatima needs. You get one more try \u2014 choose again.'));
+  }
+
+  var wrap = el('div','boss-cards');
+  BOSS_CARDS.forEach(function(card){
+    var bc = el('div','boss-card');
+    var disabled = !!locked || attempts.indexOf(card.id) !== -1;
+    if(disabled) bc.classList.add('disabled');
+    if(locked===card.id) bc.classList.add(card.id===BOSS_CORRECT?'chosen-right':'chosen-wrong');
+    bc.appendChild(el('div','letter', card.label));
+    bc.appendChild(el('div','', card.text));
+    if(!disabled){
+      bc.addEventListener('click', function(){ chooseBoss(card.id); });
+    }
+    wrap.appendChild(bc);
+  });
+  c.appendChild(wrap);
+
+  if(locked){
+    var ok = locked===BOSS_CORRECT;
+    var box = el('div','boss-reason-box', (ok?'\u2705 Correct. ':'\uD83D\uDEA9 Not quite. ') + BOSS_REASON);
+    c.appendChild(box);
+    var cont = el('button','btn gradient','Continue to Lock Report \u2192');
+    cont.onclick = function(){ state.stage='lock'; render(); };
+    c.appendChild(cont);
+  }
+}
+function chooseBoss(cardId){
+  var attempts = state.boss.attempts;
+  if(attempts.indexOf(cardId)!==-1) return;
+  attempts.push(cardId);
+  if(cardId===BOSS_CORRECT){
+    state.boss.locked = cardId;
+  } else if(attempts.length>=2){
+    state.boss.locked = cardId;
+  }
+  render();
+}
+function lockBossAndProceed(){
+  if(!state.boss.locked){
+    state.boss.locked = state.boss.attempts.length ? state.boss.attempts[state.boss.attempts.length-1] : null;
+  }
+  state.stage='lock';
+}
+
+function renderLock(c){
+  c.appendChild(el('h1','stage-title','Locking the Report\u2026'));
+  c.appendChild(el('p','stage-sub','Every slot and bin is being sealed in sequence. Once locked, nothing can be changed.'));
+  var btn = el('button','btn gradient','Lock Report');
+  btn.onclick = function(){
+    stopTimer();
+    state.stage='reveal';
+    render();
+  };
+  c.appendChild(btn);
+}
+
+/* ============================================================
+   PER-BEAT IMMEDIATE RESULT SCREEN
+   ============================================================ */
+function renderBeatResult(c, beatKey){
+  var scoreFns = { beatA:scoreBeatA, beatB:scoreBeatB, beatC:scoreBeatC, beatD:scoreBeatD, beatE:scoreBeatE };
+  var maxes = { beatA:20, beatB:20, beatC:15, beatD:15, beatE:10 };
+  var titles = { beatA:'Beat A Results', beatB:'Beat B Results', beatC:'Beat C Results', beatD:'Beat D Results', beatE:'Beat E Results' };
+  var score = scoreFns[beatKey]();
+
+  c.appendChild(el('h1','stage-title', titles[beatKey]));
+  c.appendChild(el('div','points-chip', 'You earned ' + score.points + ' / ' + maxes[beatKey] + ' points \u2014 ' + score.correct + '/' + score.total + ' correct'));
+
+  if(beatKey==='beatB'){
+    BEAT_B_FUNCTION_SLOTS.forEach(function(slot){
+      var cardId = state.beatB.slots[slot.id];
+      var card = cardId ? BEAT_B_CARDS.filter(function(x){return x.id===cardId;})[0] : null;
+      var ok = !!card && card.correctSlot===slot.id;
+      c.appendChild(revealRow(ok, slot.label + ' \u2192 ' + (card?card.text.slice(0,50)+'\u2026':'Empty'), slot.reason));
+    });
+    var ifCardId = state.beatB.slots[BEAT_B_IF_SLOT.id];
+    var ifCard = ifCardId ? BEAT_B_CARDS.filter(function(x){return x.id===ifCardId;})[0] : null;
+    var ifOk = !!ifCard && ifCard.correctSlot===BEAT_B_IF_SLOT.id;
+    c.appendChild(revealRow(ifOk, BEAT_B_IF_SLOT.label + ' \u2192 ' + (ifCard?ifCard.text.slice(0,50)+'\u2026':'Empty'), BEAT_B_IF_SLOT.reason));
+  } else {
+    var cards = BEAT_CARDS_MAP[beatKey];
+    var bins = BEAT_BINS_MAP[beatKey];
+    var source = BEAT_STATE_KEY[beatKey];
+    cards.forEach(function(card){
+      var chosen = state[source][card.id];
+      var ok = chosen===card.correctBin;
+      var binLabel = bins.filter(function(b){return b.id===(chosen||'');})[0];
+      c.appendChild(revealRow(ok, card.text.slice(0,64)+'\u2026 \u2192 ' + (binLabel?binLabel.label:'Not sorted'), card.reason));
+    });
+  }
+
+  var nextStage = NEXT_STAGE[beatKey];
+  var nextLabel = nextStage==='boss' ? 'Continue to Manager Request \u2192' : 'Continue to ' + BEAT_TITLES[nextStage].split(' \u2014 ')[0] + ' \u2192';
+  var cont = el('button','btn gradient', nextLabel);
+  cont.onclick = function(){ state.stage = nextStage; render(); };
+  c.appendChild(cont);
+}
+
+/* ============================================================
+   SCORING
+   ============================================================ */
+function scoreBeatA(){
+  var correct = BEAT_A_CARDS.filter(function(card){ return state.beatA[card.id]===card.correctBin; }).length;
+  return {correct:correct, total:6, points:Math.round(correct/6*20)};
+}
+function scoreBeatB(){
+  var correct = 0;
+  BEAT_B_SLOTS.forEach(function(slot){
+    var cardId = state.beatB.slots[slot.id];
+    if(!cardId) return;
+    var card = BEAT_B_CARDS.filter(function(x){return x.id===cardId;})[0];
+    if(card && card.correctSlot===slot.id) correct++;
+  });
+  return {correct:correct, total:6, points:Math.round(correct/6*20)};
+}
+function scoreBeatC(){
+  var correct = BEAT_C_CARDS.filter(function(card){ return state.beatC[card.id]===card.correctBin; }).length;
+  return {correct:correct, total:4, points:Math.round(correct/4*15)};
+}
+function scoreBeatD(){
+  var correct = BEAT_D_CARDS.filter(function(card){ return state.beatD[card.id]===card.correctBin; }).length;
+  return {correct:correct, total:6, points:Math.round(correct/6*15)};
+}
+function scoreBeatE(){
+  var correct = BEAT_E_CARDS.filter(function(card){ return state.beatE[card.id]===card.correctBin; }).length;
+  return {correct:correct, total:4, points:Math.round(correct/4*10)};
+}
+function scoreBoss(){
+  var attempts = state.boss.attempts;
+  if(attempts.length>0 && attempts[0]===BOSS_CORRECT) return {points:20, mode:'first'};
+  if(attempts.length>1 && attempts[1]===BOSS_CORRECT) return {points:12, mode:'revise'};
+  return {points:0, mode:'fail'};
+}
+
+function computeTotal(){
+  var a = scoreBeatA(), b = scoreBeatB(), cc = scoreBeatC(), d = scoreBeatD(), ee = scoreBeatE(), boss = scoreBoss();
+  var total = a.points + b.points + cc.points + d.points + ee.points + boss.points;
+  total = Math.max(0, Math.min(100, Math.round(total)));
+  var bossFailedAfterRevise = boss.mode==='fail' && state.boss.attempts.length>=2;
+  var band;
+  if(total<70 || bossFailedAfterRevise){
+    band='weak';
+  } else if(total>=90 && boss.mode==='first'){
+    band='gold';
+  } else {
+    band='certified';
+  }
+  return {a:a,b:b,c:cc,d:d,e:ee,boss:boss,total:total,band:band};
+}
+
+function buildResponsesPayload(result){
+  function mapBinBeat(cards, source){
+    return cards.map(function(card){
+      var chosen = state[source][card.id] || null;
+      return { id:card.id, chosenBin:chosen, correctBin:card.correctBin, correct: chosen===card.correctBin };
+    });
+  }
+  var beatBFunctions = BEAT_B_FUNCTION_SLOTS.map(function(slot){
+    var cardId = state.beatB.slots[slot.id] || null;
+    var card = cardId ? BEAT_B_CARDS.filter(function(x){return x.id===cardId;})[0] : null;
+    return { slot:slot.id, chosenCard:cardId, correct: !!card && card.correctSlot===slot.id };
+  });
+  var ifCardId = state.beatB.slots[BEAT_B_IF_SLOT.id] || null;
+  var ifCard = ifCardId ? BEAT_B_CARDS.filter(function(x){return x.id===ifCardId;})[0] : null;
+  var beatBIf = { slot:BEAT_B_IF_SLOT.id, chosenCard:ifCardId, correct: !!ifCard && ifCard.correctSlot===BEAT_B_IF_SLOT.id };
+
+  var boss = {
+    attempts: state.boss.attempts.slice(),
+    locked: state.boss.locked,
+    correctId: BOSS_CORRECT,
+    correctFirstTry: state.boss.attempts.length>0 && state.boss.attempts[0]===BOSS_CORRECT
+  };
+
+  return {
+    beatA: mapBinBeat(BEAT_A_CARDS, 'beatA'),
+    beatBFunctions: beatBFunctions,
+    beatBIfLogic: beatBIf,
+    beatC: mapBinBeat(BEAT_C_CARDS, 'beatC'),
+    beatD: mapBinBeat(BEAT_D_CARDS, 'beatD'),
+    beatE: mapBinBeat(BEAT_E_CARDS, 'beatE'),
+    boss: boss,
+    reflection: { set1: state.reflection.set1, set2: state.reflection.set2 },
+    scoreBreakdown: { beatA: result.a.points, beatB: result.b.points, beatC: result.c.points, beatD: result.d.points, beatE: result.e.points, boss: result.boss.points, total: result.total },
+    band: result.band,
+    timedOut: state.timedOut
+  };
+}
+
+/* ============================================================
+   REVEAL
+   ============================================================ */
+function revealRow(ok, label, reason){
+  var row = el('div','reveal-row');
+  row.appendChild(el('div','reveal-icon '+(ok?'ok':'bad'), ok?'\u2705':'\uD83D\uDEA9'));
+  var body = el('div','reveal-body');
+  body.innerHTML = '<b>'+label+'</b>' + (ok?'':'<div class="reveal-reason">'+reason+'</div>');
+  row.appendChild(body);
+  return row;
+}
+
+function renderReveal(c){
+  var result = computeTotal();
+  var responses = buildResponsesPayload(result);
+  state.lastResult = result;
+  state.lastResponses = responses;
+
+  var bannerClass = result.band==='gold' ? 'gold' : (result.band==='certified' ? 'certified' : 'weak');
+  var bannerLabel = result.band==='gold' ? 'GOLD REPORT' : (result.band==='certified' ? 'CERTIFIED REPORT' : 'NEEDS REWORK');
+  var banner = el('div','score-banner '+bannerClass);
+  banner.appendChild(el('div','big', result.total));
+  banner.appendChild(el('div','label', bannerLabel));
+  var chips = el('div','score-breakdown');
+  chips.appendChild(el('div','score-chip','Cleanup: '+result.a.points+'/20'));
+  chips.appendChild(el('div','score-chip','Report Panel: '+result.b.points+'/20'));
+  chips.appendChild(el('div','score-chip','Find It Fast: '+result.c.points+'/15'));
+  chips.appendChild(el('div','score-chip','Shortcut Sprint: '+result.d.points+'/15'));
+  chips.appendChild(el('div','score-chip','Chart Call: '+result.e.points+'/10'));
+  chips.appendChild(el('div','score-chip','Manager Request: '+result.boss.points+'/20'));
+  banner.appendChild(chips);
+  c.appendChild(banner);
+
+  c.appendChild(el('p','stage-sub','Full breakdown of every beat is below \u2014 you already saw each result right after finishing it. This is the complete picture.'));
+
+  appendBinSection(c, 'Data Cleanup', BEAT_A_CARDS, BEAT_A_BINS, 'beatA');
+  appendSlotSections(c);
+  appendBinSection(c, 'Find It Fast', BEAT_C_CARDS, BEAT_C_BINS, 'beatC');
+  appendBinSection(c, 'Shortcut Sprint', BEAT_D_CARDS, BEAT_D_BINS, 'beatD');
+  appendBinSection(c, 'Chart Call', BEAT_E_CARDS, BEAT_E_BINS, 'beatE');
+
+  var secBoss = el('div','reveal-section');
+  secBoss.appendChild(el('h3','','Manager Request'));
+  var chosenBossId = state.boss.locked;
+  var chosenBoss = BOSS_CARDS.filter(function(x){return x.id===chosenBossId;})[0];
+  secBoss.appendChild(revealRow(chosenBossId===BOSS_CORRECT, 'You chose: ' + (chosenBoss?chosenBoss.text:'No selection'), BOSS_REASON));
+  c.appendChild(secBoss);
+
+  c.appendChild(buildReflectionSet(REFLECTION_SET1, 'set1'));
+  c.appendChild(buildReflectionSet(REFLECTION_SET2, 'set2'));
+
+  var finishBtn = el('button','btn gradient','Finish & Submit');
+  finishBtn.disabled = !(state.reflection.set1 && state.reflection.set2) || state.finished;
+  finishBtn.onclick = function(){
+    state.finished = true;
+    completeSim(result.total, responses);
+    render();
+  };
+  c.appendChild(finishBtn);
+
+  if(state.finished){
+    var doneMsg = el('p','stage-sub','Report submitted. You can close this window.');
+    doneMsg.style.marginTop='14px';
+    c.appendChild(doneMsg);
+  }
+}
+
+function appendBinSection(c, title, cards, bins, source){
+  var sec = el('div','reveal-section');
+  sec.appendChild(el('h3','', title));
+  cards.forEach(function(card){
+    var chosen = state[source][card.id];
+    var ok = chosen===card.correctBin;
+    var binLabel = bins.filter(function(b){return b.id===(chosen||'');})[0];
+    sec.appendChild(revealRow(ok, card.text.slice(0,60)+'\u2026 \u2192 ' + (binLabel?binLabel.label:'Not sorted'), card.reason));
+  });
+  c.appendChild(sec);
+}
+function appendSlotSections(c){
+  var sec1 = el('div','reveal-section');
+  sec1.appendChild(el('h3','','Report Panel \u2014 Functions'));
+  BEAT_B_FUNCTION_SLOTS.forEach(function(slot){
+    var cardId = state.beatB.slots[slot.id];
+    var card = cardId ? BEAT_B_CARDS.filter(function(x){return x.id===cardId;})[0] : null;
+    var ok = !!card && card.correctSlot===slot.id;
+    sec1.appendChild(revealRow(ok, slot.label + ' \u2192 ' + (card?card.text.slice(0,40)+'\u2026':'Empty'), slot.reason));
+  });
+  c.appendChild(sec1);
+
+  var sec2 = el('div','reveal-section');
+  sec2.appendChild(el('h3','','Report Panel \u2014 Grade Formula'));
+  var ifCardId = state.beatB.slots[BEAT_B_IF_SLOT.id];
+  var ifCard = ifCardId ? BEAT_B_CARDS.filter(function(x){return x.id===ifCardId;})[0] : null;
+  var ifOk = !!ifCard && ifCard.correctSlot===BEAT_B_IF_SLOT.id;
+  sec2.appendChild(revealRow(ifOk, BEAT_B_IF_SLOT.label + ' \u2192 ' + (ifCard?ifCard.text.slice(0,50)+'\u2026':'Empty'), BEAT_B_IF_SLOT.reason));
+  c.appendChild(sec2);
+}
+
+function buildReflectionSet(set, key){
+  var wrap = el('div','reflection-set');
+  wrap.appendChild(el('h4','', set.title));
+  set.cards.forEach(function(card){
+    var rc = el('div','refl-card', card.text);
+    if(state.reflection[key]===card.id) rc.classList.add('chosen');
+    rc.addEventListener('click', function(){
+      state.reflection[key]=card.id;
+      render();
+    });
+    wrap.appendChild(rc);
+  });
+  return wrap;
+}
+
+/* ============================================================
+   RIGHT OVERLAY (instructions / manager panel)
+   ============================================================ */
+function renderRightOverlay(){
+  var ro = document.getElementById('rightOverlay');
+  ro.innerHTML='';
+
+  if(state.stage==='welcome' || state.stage==='lock' || state.stage.indexOf('-result')!==-1){
+    ro.classList.add('hidden-panel');
+    return;
+  }
+  ro.classList.remove('hidden-panel');
+  ro.classList.add('open');
+
+  if(state.stage==='boss'){
+    var block = el('div','obj-block');
+    block.appendChild(el('h5','Manager Message'));
+    var msg = el('div','manager-msg');
+    msg.appendChild(el('div','hdr','<b>From:</b> '+BOSS_MESSAGE.from+'<br><b>To:</b> '+BOSS_MESSAGE.to+'<br><b>Subject:</b> '+BOSS_MESSAGE.subject));
+    msg.appendChild(el('p','', BOSS_MESSAGE.body.replace(/\n/g,'<br><br>')));
+    block.appendChild(msg);
+    ro.appendChild(block);
+    return;
+  }
+
+  var obj = el('div','obj-block');
+  obj.appendChild(el('h5','Objective'));
+  var objText = {
+    beatA:'Sort all 6 rows into the correct fix bin.',
+    beatC:'Match each business question to the sort or filter action that answers it fastest.',
+    beatD:'Match each scenario to the keyboard shortcut that solves it.',
+    beatE:'Match each reporting need to the right chart type.',
+    reveal:'Review what matched and what didn\u2019t, then pick one reflection card per set.'
+  }[state.stage] || 'Assign each formula card to the slot it belongs in.';
+  obj.appendChild(el('p','', objText));
+  ro.appendChild(obj);
+
+  var guide = el('div','obj-block');
+  guide.appendChild(el('h5','Reminders'));
+  var ul = el('ul');
+  var tips = {
+    beatA:['Watch for extra spaces, mismatched date formats, and inconsistent capitalization.',
+     'A duplicate sale means the exact same entry appears twice.',
+     'Rows that are already correct still need a bin \u2014 "Keep".'],
+    beatB:['SUM, AVERAGE, COUNT, MAX, MIN each answer a different question.',
+     'Watch for near-identical decoys that look correct but aren\u2019t the built-in function.',
+     'The Grade Formula must return "Pass" when sales meet or exceed target.'],
+    beatC:['Sorting reorders everything; filtering hides rows that don\u2019t match.',
+     'Think about exactly what the manager or Finance is asking to see.'],
+    beatD:['Think about what single keystroke solves the moment described.',
+     'These are the same shortcuts you\u2019d actually reach for in a real spreadsheet.'],
+    beatE:['Trend over time \u2192 line. Compare categories \u2192 bar. Share of a whole \u2192 pie. Relationship between two numbers \u2192 scatter.'],
+    reveal:['Teal check = matched the correct answer.',
+     'Orange flag = mismatch \u2014 read the one-line reason.',
+     'Reflection cards are unscored \u2014 pick whichever feels most true for you.']
+  }[state.stage] || [];
+  tips.forEach(function(t){ var li=document.createElement('li'); li.textContent=t; ul.appendChild(li); });
+  guide.appendChild(ul);
+  ro.appendChild(guide);
+
+  var stakeBlock = el('div','obj-block');
+  stakeBlock.appendChild(el('h5','Stakes'));
+  stakeBlock.appendChild(el('p','','Finance uses these totals to calculate staff bonuses. A dirty report means wrong bonus numbers.'));
+  ro.appendChild(stakeBlock);
+}
+
+/* ============================================================
+   TRAY (bottom card tray) \u2014 tap-to-place only
+   ============================================================ */
+function renderTray(){
+  var tray = document.getElementById('tray');
+  tray.innerHTML='';
+
+  var trayStages = ['beatA','beatB','beatC','beatD','beatE','boss'];
+  if(trayStages.indexOf(state.stage)===-1){
+    tray.style.display='none';
+    return;
+  }
+  tray.style.display='block';
+
+  var h = el('h4','', 'Card Tray');
+  tray.appendChild(h);
+  var row = el('div','tray-cards');
+
+  if(state.stage==='beatB'){
+    var remainingB = BEAT_B_CARDS.filter(function(card){
+      return Object.keys(state.beatB.slots).every(function(sid){ return state.beatB.slots[sid]!==card.id; });
+    });
+    if(remainingB.length===0){ row.appendChild(el('div','tray-empty','All slots filled. Continue when ready.')); }
+    remainingB.forEach(function(card){ row.appendChild(trayCardEl('beatB', card)); });
+  } else if(state.stage==='boss'){
+    row.appendChild(el('div','tray-empty','Respond to the manager\u2019s message on the right.'));
+  } else if(BEAT_CARDS_MAP[state.stage]){
+    var stageKey = state.stage;
+    var cards = BEAT_CARDS_MAP[stageKey];
+    var source = BEAT_STATE_KEY[stageKey];
+    var remaining = cards.filter(function(card){ return !state[source].hasOwnProperty(card.id); });
+    if(remaining.length===0){ row.appendChild(el('div','tray-empty','All cards sorted. Continue when ready.')); }
+    remaining.forEach(function(card){ row.appendChild(trayCardEl(source, card)); });
+  }
+
+  tray.appendChild(row);
+}
+function trayCardEl(source, card){
+  var tc = el('div','tray-card', card.text);
+  if(state.selectedCard && state.selectedCard.source===source && state.selectedCard.cardId===card.id) tc.classList.add('selected');
+  tc.addEventListener('click', function(){ selectCard(source, card.id); });
+  return tc;
+}
+
+/* ============================================================
+   LMS COMPLETION
+   ============================================================ */
+function completeSim(score, responses){
+  if(window.__lmsDone) return;
+  window.__lmsDone = true;
+  try{
+    window.parent.postMessage({ type:"QUIZ_COMPLETED", score: Math.round(score), responses: responses || null }, "*");
+  }catch(e){}
+}
+
+
+/* ============================================================
+   INIT
+   ============================================================ */
+render();
+
+})();
+</script>
+</body>
+</html>
