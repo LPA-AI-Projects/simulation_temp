@@ -392,6 +392,16 @@
   .reveal-icon.bad{color:var(--danger);}
   .reveal-body b{display:block;margin-bottom:2px;}
   .reveal-reason{color:var(--muted);font-size:11.5px;margin-top:4px;}
+  .answer-feedback{
+    background:var(--panel);border:1.5px solid var(--line);border-radius:12px;
+    padding:14px 16px;margin:16px 0;line-height:1.5;
+  }
+  .answer-feedback.correct{border-color:var(--teal);background:#F2FAFA;color:#0B4A4A;}
+  .answer-feedback.wrong{border-color:var(--amber);background:#FCF3E7;color:#7A4A0F;}
+  .answer-feedback b{display:block;margin-bottom:5px;}
+  .answer-feedback .correct-answer{font-size:12px;font-weight:700;margin-bottom:4px;}
+  .answer-feedback .explanation{font-size:12.5px;}
+  .answer-locked{opacity:.65;cursor:not-allowed;}
 
   .score-banner{
     text-align:center;
@@ -628,6 +638,7 @@ var state = {
   boss:{ attempts:[], locked:null },
   reflection:{ set1:null, set2:null },
   selectedCard:null,
+  itemFeedback:null,
   finished:false,
   learnerInfo:{ name:null, email:null, logoDataUri:null },
   lastResult:null,
@@ -742,6 +753,7 @@ function renderLeftRail(){
    TAP-TO-PLACE (the only interaction mechanic)
    ============================================================ */
 function selectCard(source, cardId){
+  if(state.itemFeedback) return;
   if(state.selectedCard && state.selectedCard.source===source && state.selectedCard.cardId===cardId){
     state.selectedCard = null;
   } else {
@@ -750,27 +762,77 @@ function selectCard(source, cardId){
   render();
 }
 function placeInBin(source, binId){
+  if(state.itemFeedback) return;
   if(!state.selectedCard || state.selectedCard.source!==source) return;
   var cardId = state.selectedCard.cardId;
+  var card = BEAT_CARDS_MAP[source].filter(function(x){ return x.id===cardId; })[0];
+  var correctBin = BEAT_BINS_MAP[source].filter(function(x){ return x.id===card.correctBin; })[0];
   state[source][cardId] = binId;
   state.selectedCard = null;
+  state.itemFeedback = {
+    stage:source,
+    ok:binId===card.correctBin,
+    correctAnswer:correctBin ? correctBin.label : '',
+    reason:card.reason
+  };
   render();
 }
 function unplaceFromBin(source, cardId){
+  if(state.itemFeedback) return;
   delete state[source][cardId];
   render();
 }
 function placeInSlot(slotId){
+  if(state.itemFeedback) return;
   if(!state.selectedCard || state.selectedCard.source!=='beatB') return;
   var cardId = state.selectedCard.cardId;
+  var card = BEAT_B_CARDS.filter(function(x){ return x.id===cardId; })[0];
+  var slot = BEAT_B_SLOTS.filter(function(x){ return x.id===slotId; })[0];
+  var correctCard = BEAT_B_CARDS.filter(function(x){ return x.correctSlot===slotId; })[0];
   var slots = state.beatB.slots;
   Object.keys(slots).forEach(function(sId){ if(slots[sId]===cardId) delete slots[sId]; });
   slots[slotId] = cardId;
   state.selectedCard = null;
+  state.itemFeedback = {
+    stage:'beatB',
+    ok:card.correctSlot===slotId,
+    correctAnswer:correctCard ? correctCard.text : '',
+    reason:slot.reason
+  };
   render();
 }
 function unplaceSlot(slotId){
+  if(state.itemFeedback) return;
   delete state.beatB.slots[slotId];
+  render();
+}
+function renderAnswerFeedback(c){
+  var feedback = state.itemFeedback;
+  if(!feedback || feedback.stage!==state.stage) return;
+  var box = el('div','answer-feedback '+(feedback.ok?'correct':'wrong'));
+  box.appendChild(el('b','', feedback.ok?'\u2705 Correct':'\uD83D\uDEA9 That answer is not correct'));
+  if(!feedback.ok){
+    box.appendChild(el('div','correct-answer','Correct answer: '+feedback.correctAnswer));
+  }
+  box.appendChild(el('div','explanation', feedback.reason));
+  c.appendChild(box);
+
+  var isLast = feedback.stage==='beatB'
+    ? BEAT_B_SLOTS.every(function(slot){ return state.beatB.slots.hasOwnProperty(slot.id); })
+    : BEAT_CARDS_MAP[feedback.stage].every(function(card){ return state[feedback.stage].hasOwnProperty(card.id); });
+  var next = el('button','btn gradient', isLast?'See Beat Results \u2192':'Move on to Next Question \u2192');
+  next.onclick = continueAfterFeedback;
+  c.appendChild(next);
+}
+function continueAfterFeedback(){
+  if(!state.itemFeedback) return;
+  var stageKey = state.itemFeedback.stage;
+  var complete = stageKey==='beatB'
+    ? BEAT_B_SLOTS.every(function(slot){ return state.beatB.slots.hasOwnProperty(slot.id); })
+    : BEAT_CARDS_MAP[stageKey].every(function(card){ return state[stageKey].hasOwnProperty(card.id); });
+  state.itemFeedback = null;
+  state.selectedCard = null;
+  if(complete) state.stage = stageKey + '-result';
   render();
 }
 
@@ -828,7 +890,7 @@ function renderWelcome(c){
 
   var howWrap = el('div','welcome-card');
   howWrap.appendChild(el('p','', '<b>How this works</b>'));
-  howWrap.appendChild(el('p','', 'Every beat uses the same simple move: tap a card, then tap where it belongs. No typing, no dragging \u2014 just tap to select, tap to place. You\u2019ll see whether you got each beat right immediately after finishing it, and a full report waits for you at the end.'));
+  howWrap.appendChild(el('p','', 'Every beat uses the same simple move: tap a card, then tap where it belongs. No typing, no dragging \u2014 just tap to select, tap to place. After every answer, you\u2019ll see feedback and can move on to the next question, even when your answer is wrong.'));
   c.appendChild(howWrap);
 
   var startBtn = el('button','btn gradient','Start Rescue');
@@ -855,6 +917,7 @@ function renderBinBeat(c, stageKey){
   var grid = el('div','bin-grid');
   bins.forEach(function(bin){
     var b = el('div','bin');
+    if(state.itemFeedback) b.classList.add('answer-locked');
     b.appendChild(el('div','bin-label', bin.label));
     var placedIds = Object.keys(state[source]).filter(function(cid){ return state[source][cid]===bin.id; });
     if(placedIds.length===0){
@@ -863,13 +926,18 @@ function renderBinBeat(c, stageKey){
     placedIds.forEach(function(cid){
       var card = cards.filter(function(x){return x.id===cid;})[0];
       var pc = el('div','placed-card', card.text);
-      pc.onclick = function(ev){ ev.stopPropagation(); unplaceFromBin(source, cid); };
+      if(!state.itemFeedback) pc.onclick = function(ev){ ev.stopPropagation(); unplaceFromBin(source, cid); };
       b.appendChild(pc);
     });
-    b.addEventListener('click', function(){ placeInBin(source, bin.id); });
+    if(!state.itemFeedback) b.addEventListener('click', function(){ placeInBin(source, bin.id); });
     grid.appendChild(b);
   });
   c.appendChild(grid);
+
+  if(state.itemFeedback){
+    renderAnswerFeedback(c);
+    return;
+  }
 
   var allPlaced = cards.every(function(card){ return state[source].hasOwnProperty(card.id); });
   var nextLabel = {
@@ -899,6 +967,11 @@ function renderBeatB(c){
   grid2.appendChild(buildSlotEl(BEAT_B_IF_SLOT));
   c.appendChild(grid2);
 
+  if(state.itemFeedback){
+    renderAnswerFeedback(c);
+    return;
+  }
+
   var allFilled = BEAT_B_SLOTS.every(function(s){ return state.beatB.slots.hasOwnProperty(s.id); });
   var cont = el('button','btn gradient','See Beat B Results \u2192');
   cont.disabled = !allFilled;
@@ -907,6 +980,7 @@ function renderBeatB(c){
 }
 function buildSlotEl(slot){
   var s = el('div','slot');
+  if(state.itemFeedback) s.classList.add('answer-locked');
   var cardId = state.beatB.slots[slot.id];
   if(cardId) s.classList.add('filled');
   s.appendChild(el('div','slot-label', slot.label));
@@ -916,9 +990,11 @@ function buildSlotEl(slot){
   } else {
     s.appendChild(el('div','slot-empty-hint', state.selectedCard && state.selectedCard.source==='beatB' ? 'Tap to place selected card here' : 'Empty slot'));
   }
-  s.addEventListener('click', function(){
-    if(cardId){ unplaceSlot(slot.id); } else { placeInSlot(slot.id); }
-  });
+  if(!state.itemFeedback){
+    s.addEventListener('click', function(){
+      if(cardId){ unplaceSlot(slot.id); } else { placeInSlot(slot.id); }
+    });
+  }
   return s;
 }
 
@@ -963,11 +1039,7 @@ function chooseBoss(cardId){
   var attempts = state.boss.attempts;
   if(attempts.indexOf(cardId)!==-1) return;
   attempts.push(cardId);
-  if(cardId===BOSS_CORRECT){
-    state.boss.locked = cardId;
-  } else if(attempts.length>=2){
-    state.boss.locked = cardId;
-  }
+  state.boss.locked = cardId;
   render();
 }
 function lockBossAndProceed(){
@@ -1128,7 +1200,7 @@ function revealRow(ok, label, reason){
   var row = el('div','reveal-row');
   row.appendChild(el('div','reveal-icon '+(ok?'ok':'bad'), ok?'\u2705':'\uD83D\uDEA9'));
   var body = el('div','reveal-body');
-  body.innerHTML = '<b>'+label+'</b>' + (ok?'':'<div class="reveal-reason">'+reason+'</div>');
+  body.innerHTML = '<b>'+label+'</b><div class="reveal-reason">'+reason+'</div>';
   row.appendChild(body);
   return row;
 }
@@ -1318,7 +1390,9 @@ function renderTray(){
   tray.appendChild(h);
   var row = el('div','tray-cards');
 
-  if(state.stage==='beatB'){
+  if(state.itemFeedback){
+    row.appendChild(el('div','tray-empty','Review the feedback, then choose Move on to Next Question.'));
+  } else if(state.stage==='beatB'){
     var remainingB = BEAT_B_CARDS.filter(function(card){
       return Object.keys(state.beatB.slots).every(function(sid){ return state.beatB.slots[sid]!==card.id; });
     });
